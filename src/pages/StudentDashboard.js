@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { Card, Row, Col, Button, Form, Badge, Alert } from "react-bootstrap";
+import { Card, Row, Col, Button, Form, Badge } from "react-bootstrap";
 import { DataTable, AlertMessage } from "../components/CommonComponents";
-import { mockData, getTasksByStudentId, getModulesByCourseId, getCourseById } from "../utils/dataUtils";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+
+const API_BASE = "http://localhost:5000/api";
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
@@ -15,45 +17,70 @@ const StudentDashboard = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [alert, setAlert] = useState({ show: false, variant: "", message: "" });
 
-  // @nkosi your line, this is hust to make app tests
-  const studentId = 1;
+  // Get studentId from localStorage (set this after login)
+  const studentId = localStorage.getItem("studentId");
 
+  // Fetch enrolled courses for student
   useEffect(() => {
-    // get courses for the student
-    const student = mockData.students.find(stu => stu.id === studentId);
-    if (student) {
-      const courses = student.enrolledCourses.map(courseId => 
-        mockData.courses.find(course => course.id === courseId)
-      ).filter(Boolean);
-      setEnrolledCourses(courses);
-    }
-  }, []);
+    const fetchCourses = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await axios.get(`${API_BASE}/student/${studentId}/courses`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setEnrolledCourses(res.data);
+      } catch (err) {
+        setAlert({ show: true, variant: "danger", message: "Failed to fetch courses." });
+      }
+    };
+    if (studentId) fetchCourses();
+  }, [studentId]);
 
+  // Fetch modules for selected course
   useEffect(() => {
-    if (selectedCourse) {
-      const courseModules = getModulesByCourseId(selectedCourse.id);
-      setModules(courseModules);
-      setSelectedModule(null);
-    }
+    const fetchModules = async () => {
+      if (selectedCourse) {
+        try {
+          const token = localStorage.getItem("token");
+          const res = await axios.get(`${API_BASE}/admin/courses/${selectedCourse.id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          setModules(res.data.modules || []);
+          setSelectedModule(null);
+        } catch (err) {
+          setAlert({ show: true, variant: "danger", message: "Failed to fetch modules." });
+        }
+      }
+    };
+    fetchModules();
   }, [selectedCourse]);
 
+  // Fetch tasks for selected module
   useEffect(() => {
-    if (selectedModule) {
-      // get all tasks for this module and filter by student
-      const moduleTasks = mockData.tasks.filter(task => 
-        task.moduleId === selectedModule.id && 
-        (task.studentId === studentId || task.studentId === null)
-      );
-      setTasks(moduleTasks);
-    }
-  }, [selectedModule]);
+    const fetchTasks = async () => {
+      if (selectedModule) {
+        try {
+          const token = localStorage.getItem("token");
+          const res = await axios.get(`${API_BASE}/student/${studentId}/tasks`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          // Filter tasks for selected module
+          const moduleTasks = res.data.filter(task => task.ModuleName === selectedModule.name || task.ModuleName === selectedModule.moduleName);
+          setTasks(moduleTasks);
+        } catch (err) {
+          setAlert({ show: true, variant: "danger", message: "Failed to fetch tasks." });
+        }
+      }
+    };
+    fetchTasks();
+  }, [selectedModule, studentId]);
 
+  // Filter tasks by status
   useEffect(() => {
-    // flter tasks by status - button is still off
     if (statusFilter === "all") {
       setFilteredTasks(tasks);
     } else {
-      setFilteredTasks(tasks.filter(task => task.status === statusFilter));
+      setFilteredTasks(tasks.filter(task => task.Status === statusFilter || task.status === statusFilter));
     }
   }, [tasks, statusFilter]);
 
@@ -62,61 +89,64 @@ const StudentDashboard = () => {
     setTimeout(() => setAlert({ show: false, variant: "", message: "" }), 5000);
   };
 
-
-  // @nkosi your line, this is hust to make app tests
-  const handleStatusUpdate = (taskId, newStatus) => {
-    // Update task in mock data
-    const taskIndex = mockData.tasks.findIndex(task => task.id === taskId);
-    if (taskIndex !== -1) {
-      mockData.tasks[taskIndex].status = newStatus;
-      mockData.tasks[taskIndex].studentId = studentId; // Assign to student
+  // Update task status
+  const handleStatusUpdate = async (taskId, newStatus) => {
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(`${API_BASE}/student/${studentId}/tasks/${taskId}/status`, newStatus, {
+        headers: { Authorization: `Bearer ${token}` },
+        // If your backend expects JSON: { status: newStatus }
+      });
+      setTasks(tasks.map(task =>
+        task.TaskId === taskId || task.taskId === taskId
+          ? { ...task, Status: newStatus, status: newStatus }
+          : task
+      ));
+      showAlert("success", "Task status updated successfully!");
+    } catch (err) {
+      showAlert("danger", "Failed to update task status.");
     }
-
-    // Update local state
-    setTasks(tasks.map(task => 
-      task.id === taskId ? { ...task, status: newStatus, studentId: studentId } : task
-    ));
-    
-    showAlert("success", "Task status updated successfully!");
-  }; // dous not do anything yet
+  };
 
   const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("studentId");
     navigate('/');
   };
 
   const courseColumns = [
-    { key: 'code', header: 'Course Code' },
-    { key: 'name', header: 'Course Name' },
+    { key: 'courseCode', header: 'Course Code' },
+    { key: 'courseName', header: 'Course Name' },
     { key: 'description', header: 'Description' },
-    { 
-      key: 'modules', 
+    {
+      key: 'modules',
       header: 'Modules',
       render: (modules) => modules ? modules.length : 0
     }
   ];
 
   const moduleColumns = [
-    { key: 'code', header: 'Module Code' },
-    { key: 'name', header: 'Module Name' },
+    { key: 'moduleCode', header: 'Module Code' },
+    { key: 'moduleName', header: 'Module Name' },
     { key: 'description', header: 'Description' }
   ];
 
   const taskColumns = [
-    { key: 'taskId', header: 'Task ID' },
-    { key: 'name', header: 'Task Name' },
-    { 
-      key: 'dueDate', 
+    { key: 'TaskId', header: 'Task ID' },
+    { key: 'TaskName', header: 'Task Name' },
+    {
+      key: 'DueDate',
       header: 'Due Date',
       render: (date) => new Date(date).toLocaleDateString()
     },
-    { 
-      key: 'status', 
+    {
+      key: 'Status',
       header: 'Status',
       render: (status, task) => (
         <div className="d-flex align-items-center gap-2">
           <Badge bg={
-            status === 'Complete' ? 'success' : 
-            status === 'In Progress' ? 'warning' : 'secondary'
+            status === 'Complete' ? 'success' :
+              status === 'In Progress' ? 'warning' : 'secondary'
           }>
             {status}
           </Badge>
@@ -124,7 +154,7 @@ const StudentDashboard = () => {
             size="sm"
             style={{ width: 'auto' }}
             value={status}
-            onChange={(e) => handleStatusUpdate(task.id, e.target.value)}
+            onChange={(e) => handleStatusUpdate(task.TaskId || task.taskId, e.target.value)}
           >
             <option value="Not Started">Not Started</option>
             <option value="In Progress">In Progress</option>
@@ -137,10 +167,9 @@ const StudentDashboard = () => {
 
   const getTaskStats = () => {
     const total = tasks.length;
-    const notStarted = tasks.filter(task => task.status === 'Not Started').length;
-    const inProgress = tasks.filter(task => task.status === 'In Progress').length;
-    const complete = tasks.filter(task => task.status === 'Complete').length;
-    
+    const notStarted = tasks.filter(task => (task.Status || task.status) === 'Not Started').length;
+    const inProgress = tasks.filter(task => (task.Status || task.status) === 'In Progress').length;
+    const complete = tasks.filter(task => (task.Status || task.status) === 'Complete').length;
     return { total, notStarted, inProgress, complete };
   };
 
@@ -165,7 +194,7 @@ const StudentDashboard = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="p-3">
           <div className="d-flex align-items-center mb-3">
             <img
@@ -181,7 +210,7 @@ const StudentDashboard = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="p-3 border-top mt-auto">
           <Button
             variant="outline-danger"
@@ -196,9 +225,9 @@ const StudentDashboard = () => {
       {/* main content */}
       <div className="flex-grow-1 p-4">
         {alert.show && (
-          <AlertMessage 
-            variant={alert.variant} 
-            message={alert.message} 
+          <AlertMessage
+            variant={alert.variant}
+            message={alert.message}
             onClose={() => setAlert({ show: false, variant: "", message: "" })}
           />
         )}
@@ -274,7 +303,7 @@ const StudentDashboard = () => {
               <Card.Body>
                 {selectedCourse ? (
                   <>
-                    <h5>{selectedCourse.name}</h5>
+                    <h5>{selectedCourse.courseName || selectedCourse.name}</h5>
                     <DataTable
                       columns={moduleColumns}
                       data={modules}
@@ -296,7 +325,7 @@ const StudentDashboard = () => {
             <Card>
               <Card.Header className="d-flex justify-content-between align-items-center">
                 <h4 className="mb-0">
-                  {selectedModule ? `Tasks for ${selectedModule.name}` : 'Tasks'}
+                  {selectedModule ? `Tasks for ${selectedModule.moduleName || selectedModule.name}` : 'Tasks'}
                 </h4>
                 {selectedModule && (
                   <div className="d-flex align-items-center gap-2">

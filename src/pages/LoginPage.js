@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import api from "./api"; // 👈 make sure api.js is in the same folder
 import "bootstrap/dist/css/bootstrap.min.css";
 
 const LoginPage = () => {
@@ -11,21 +12,22 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    // Simulate backend login
+
     try {
-      // @nkosi
-      let role = "student";
-      if (email.includes("admin")) role = "admin"; // @nkosi just to make app tests
-      
-      else if (email.includes("L22")) role = "lecturer";
-      else if (email.includes("S229036821")) role = "student";
+      const response = await api.post("/auth/login", { email, password });
+      const { token, refreshToken, roles } = response.data;
+
+      // Store tokens in localStorage
+      localStorage.setItem("token", token);
+      localStorage.setItem("refreshToken", refreshToken);
+
       // Redirect based on role
-      if (role === "admin") navigate("/admin");
-      else if (role === "lecturer") navigate("/lecturer");
-      else if (role === "student") navigate("/student");
+      if (roles.includes("Admin")) navigate("/admin");
+      else if (roles.includes("Lecturer")) navigate("/lecturer");
+      else if (roles.includes("Student")) navigate("/student");
       else setError("Invalid role");
     } catch (err) {
-      setError("Login failed. Please try again.");
+      setError(err.response?.data || "Login failed. Please try again.");
     }
   };
 

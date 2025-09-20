@@ -1,20 +1,73 @@
 import React from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
+
 import LoginPage from "./pages/LoginPage.js";
 import AdminDashboard from "./pages/AdminDashboard.js";
 import LecturerDashboard from "./pages/LecturerDashboard.js";
 import StudentDashboard from "./pages/StudentDashboard.js";
 
+// Helper to decode JWT
+const parseJwt = (token) => {
+  try {
+    return JSON.parse(atob(token.split(".")[1]));
+  } catch (e) {
+    return null;
+  }
+};
+
+// Protected Route Component
+const ProtectedRoute = ({ children, allowedRoles }) => {
+  const token = localStorage.getItem("token");
+  if (!token) return <Navigate to="/" replace />;
+
+  const decoded = parseJwt(token);
+  if (!decoded) return <Navigate to="/" replace />;
+
+  const userRoles = decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] 
+                    ? [decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]] 
+                    : [];
+
+  const isAllowed = allowedRoles.some((role) => userRoles.includes(role));
+
+  return isAllowed ? children : <Navigate to="/" replace />;
+};
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LoginPage />} />
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/lecturer" element={<LecturerDashboard />} />
-        <Route path="/student" element={<StudentDashboard />} />
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={["Admin"]}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/lecturer"
+          element={
+            <ProtectedRoute allowedRoles={["Lecturer"]}>
+              <LecturerDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/student"
+          element={
+            <ProtectedRoute allowedRoles={["Student"]}>
+              <StudentDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Catch-all route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

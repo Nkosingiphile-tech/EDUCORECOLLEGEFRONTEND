@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { Card, Row, Col, Button, Form, Badge, Alert, Nav } from "react-bootstrap";
 import { DataTable, FormModal, AlertMessage } from "../components/CommonComponents";
-import { mockData, generateTaskId, getModulesByCourseId, getTasksByModuleId } from "../utils/dataUtils";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+
+const API_BASE = "http://localhost:5000/api";
 
 const LecturerDashboard = () => {
   const navigate = useNavigate();
@@ -19,47 +21,56 @@ const LecturerDashboard = () => {
     moduleId: ""
   });
 
-  // Get modules for all assigned courses
+  // Get lecturerId from localStorage (set this after login)
+  const lecturerId = localStorage.getItem("lecturerId");
+
+  // Fetch assigned courses for lecturer
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await axios.get(`${API_BASE}/lecturer/courses/${lecturerId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setAssignedCourses(res.data);
+      } catch (err) {
+        setAlert({ show: true, variant: "danger", message: "Failed to fetch courses." });
+      }
+    };
+    if (lecturerId) fetchCourses();
+  }, [lecturerId]);
+
+  // Get all modules for all assigned courses
   const getAllModules = () => {
     const allModules = [];
     assignedCourses.forEach(course => {
-      const courseModules = getModulesByCourseId(course.id);
-      courseModules.forEach(module => {
-        allModules.push({
-          ...module,
-          courseName: course.name
+      if (course.modules) {
+        course.modules.forEach(module => {
+          allModules.push({
+            ...module,
+            courseName: course.courseName || course.name
+          });
         });
-      });
+      }
     });
     return allModules;
   };
 
-  // @nkosi your line, this is hust to make app tests
-  const lecturerId = 1;
-
-  useEffect(() => {
-    // Getcourses for the lecturer
-    const lecturer = mockData.lecturers.find(lec => lec.id === lecturerId);
-    if (lecturer) {
-      const courses = lecturer.assignedCourses.map(courseId => 
-        mockData.courses.find(course => course.id === courseId)
-      ).filter(Boolean);
-      setAssignedCourses(courses);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (selectedCourse) {
-      const courseModules = getModulesByCourseId(selectedCourse.id);
-      setModules(courseModules);
-      setSelectedModule(null);
-    }
-  }, [selectedCourse]);
-
+  // Fetch tasks for selected module
   useEffect(() => {
     if (selectedModule) {
-      const moduleTasks = getTasksByModuleId(selectedModule.id);
-      setTasks(moduleTasks);
+      const fetchTasks = async () => {
+        try {
+          const token = localStorage.getItem("token");
+          const res = await axios.get(`${API_BASE}/lecturer/modules/${selectedModule.id}/tasks`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          setTasks(res.data);
+        } catch (err) {
+          setAlert({ show: true, variant: "danger", message: "Failed to fetch tasks." });
+        }
+      };
+      fetchTasks();
     }
   }, [selectedModule]);
 
@@ -77,64 +88,68 @@ const LecturerDashboard = () => {
     setShowTaskModal(true);
   };
 
-  const handleTaskSubmit = (e) => {
+  const handleTaskSubmit = async (e) => {
     e.preventDefault();
-    
-    const newTask = {
-      id: Date.now(),
-      taskId: generateTaskId(),
-      name: taskForm.name,
-      dueDate: taskForm.dueDate,
-      moduleId: parseInt(taskForm.moduleId),
-      status: "Not Started",
-      studentId: null // @nkosi
-    };
-
-    // @nkosi just to make app tests
-    mockData.tasks.push(newTask);
-    
-    // update local state, does not work yet
-    setTasks([...tasks, newTask]);
-    setShowTaskModal(false);
-    showAlert("success", "Task created successfully!");
+    try {
+      const token = localStorage.getItem("token");
+      await axios.post(
+        `${API_BASE}/lecturer/modules/${taskForm.moduleId}/tasks`,
+        { taskName: taskForm.name, dueDate: taskForm.dueDate },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setShowTaskModal(false);
+      setTaskForm({ name: "", dueDate: "", moduleId: "" });
+      // Refresh tasks for selected module if relevant
+      if (selectedModule && selectedModule.id === parseInt(taskForm.moduleId)) {
+        const res = await axios.get(`${API_BASE}/lecturer/modules/${selectedModule.id}/tasks`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setTasks(res.data);
+      }
+      showAlert("success", "Task created successfully!");
+    } catch (err) {
+      showAlert("danger", "Failed to create task.");
+    }
   };
 
   const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("lecturerId");
     navigate('/');
   };
 
   const courseColumns = [
-    { key: 'code', header: 'Course Code' },
-    { key: 'name', header: 'Course Name' },
+    { key: 'courseCode', header: 'Course Code' },
+    { key: 'courseName', header: 'Course Name' },
     { key: 'description', header: 'Description' },
-    { 
-      key: 'modules', 
+    {
+      key: 'modules',
       header: 'Modules',
       render: (modules) => modules ? modules.length : 0
     }
   ];
 
   const moduleColumns = [
-    { key: 'code', header: 'Module Code' },
-    { key: 'name', header: 'Module Name' },
+    { key: 'moduleCode', header: 'Module Code' },
+    { key: 'moduleName', header: 'Module Name' },
     { key: 'description', header: 'Description' }
   ];
 
   const taskColumns = [
     { key: 'taskId', header: 'Task ID' },
-    { key: 'name', header: 'Task Name' },
-    { 
-      key: 'dueDate', 
+    { key: 'taskName', header: 'Task Name' },
+    {
+      key: 'dueDate',
       header: 'Due Date',
       render: (date) => new Date(date).toLocaleDateString()
     },
-    { 
-      key: 'status', 
+    {
+      key: 'status',
       header: 'Status',
       render: (status) => (
         <Badge bg={
-          status === 'Complete' ? 'success' : 
-          status === 'In Progress' ? 'warning' : 'secondary'
+          status === 'Complete' ? 'success' :
+            status === 'In Progress' ? 'warning' : 'secondary'
         }>
           {status}
         </Badge>
@@ -161,7 +176,7 @@ const LecturerDashboard = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="p-3">
           <div className="d-flex align-items-center mb-3">
             <img
@@ -177,7 +192,7 @@ const LecturerDashboard = () => {
             </div>
           </div>
         </div>
-        
+
         <div className="p-3 border-top mt-auto">
           <Button
             variant="outline-danger"
@@ -192,9 +207,9 @@ const LecturerDashboard = () => {
       {/* main Content */}
       <div className="flex-grow-1 p-4">
         {alert.show && (
-          <AlertMessage 
-            variant={alert.variant} 
-            message={alert.message} 
+          <AlertMessage
+            variant={alert.variant}
+            message={alert.message}
             onClose={() => setAlert({ show: false, variant: "", message: "" })}
           />
         )}
@@ -232,10 +247,10 @@ const LecturerDashboard = () => {
             ) : (
               <div>
                 {assignedCourses.map((course) => {
-                  const courseModules = getModulesByCourseId(course.id);
+                  const courseModules = course.modules || [];
                   return (
                     <div key={course.id} className="mb-4">
-                      <h5 className="text-primary mb-3">{course.name} ({course.code})</h5>
+                      <h5 className="text-primary mb-3">{course.courseName || course.name} ({course.courseCode || course.code})</h5>
                       {courseModules.length === 0 ? (
                         <p className="text-muted">No modules found for this course.</p>
                       ) : (
@@ -254,15 +269,15 @@ const LecturerDashboard = () => {
           </Card.Body>
         </Card>
 
-        {/* All Tasks for all Modules */}
+        {/* All Tasks for selected module */}
         <Card>
           <Card.Header className="d-flex justify-content-between align-items-center">
-            <h4 className="mb-0">All Tasks</h4>
-            <Button 
-              variant="primary" 
+            <h4 className="mb-0">Tasks</h4>
+            <Button
+              variant="primary"
               onClick={() => {
-                if (assignedCourses.length === 0) {
-                  showAlert("warning", "No courses assigned yet");
+                if (getAllModules().length === 0) {
+                  showAlert("warning", "No modules available");
                   return;
                 }
                 setShowTaskModal(true);
@@ -272,31 +287,42 @@ const LecturerDashboard = () => {
             </Button>
           </Card.Header>
           <Card.Body>
-            {assignedCourses.length === 0 ? (
-              <p className="text-muted">No courses assigned yet.</p>
+            {getAllModules().length === 0 ? (
+              <p className="text-muted">No modules available.</p>
             ) : (
               <div>
-                {assignedCourses.map((course) => {
-                  const courseModules = getModulesByCourseId(course.id);
-                  return courseModules.map((module) => {
-                    const moduleTasks = getTasksByModuleId(module.id);
-                    return (
-                      <div key={module.id} className="mb-4">
-                        <h5 className="text-info mb-3">{module.name} - {course.name}</h5>
-                        {moduleTasks.length === 0 ? (
-                          <p className="text-muted">No tasks created for this module yet.</p>
-                        ) : (
-                          <DataTable
-                            columns={taskColumns}
-                            data={moduleTasks}
-                            showActions={false}
-                            emptyMessage="No tasks created for this module yet"
-                          />
-                        )}
-                      </div>
-                    );
-                  });
-                })}
+                <Form.Group className="mb-3">
+                  <Form.Label>Select Module to View Tasks</Form.Label>
+                  <Form.Select
+                    value={selectedModule ? selectedModule.id : ""}
+                    onChange={e => {
+                      const moduleId = e.target.value;
+                      const module = getAllModules().find(m => m.id === parseInt(moduleId));
+                      setSelectedModule(module || null);
+                    }}
+                  >
+                    <option value="">Select Module</option>
+                    {getAllModules().map(module => (
+                      <option key={module.id} value={module.id}>
+                        {module.moduleName || module.name} - {module.courseName}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+                {selectedModule ? (
+                  tasks.length === 0 ? (
+                    <p className="text-muted">No tasks created for this module yet.</p>
+                  ) : (
+                    <DataTable
+                      columns={taskColumns}
+                      data={tasks}
+                      showActions={false}
+                      emptyMessage="No tasks created for this module yet"
+                    />
+                  )
+                ) : (
+                  <p className="text-muted">Select a module to view tasks.</p>
+                )}
               </div>
             )}
           </Card.Body>
@@ -314,18 +340,18 @@ const LecturerDashboard = () => {
             <Form.Control
               type="text"
               value={taskForm.name}
-              onChange={(e) => setTaskForm({...taskForm, name: e.target.value})}
+              onChange={(e) => setTaskForm({ ...taskForm, name: e.target.value })}
               placeholder="Enter task name"
               required
             />
           </Form.Group>
-          
+
           <Form.Group className="mb-3">
             <Form.Label>Due Date</Form.Label>
             <Form.Control
               type="date"
               value={taskForm.dueDate}
-              onChange={(e) => setTaskForm({...taskForm, dueDate: e.target.value})}
+              onChange={(e) => setTaskForm({ ...taskForm, dueDate: e.target.value })}
               required
             />
           </Form.Group>
@@ -334,13 +360,13 @@ const LecturerDashboard = () => {
             <Form.Label>Module</Form.Label>
             <Form.Select
               value={taskForm.moduleId}
-              onChange={(e) => setTaskForm({...taskForm, moduleId: e.target.value})}
+              onChange={(e) => setTaskForm({ ...taskForm, moduleId: e.target.value })}
               required
             >
               <option value="">Select Module</option>
               {getAllModules().map(module => (
                 <option key={module.id} value={module.id}>
-                  {module.name} - {module.courseName}
+                  {module.moduleName || module.name} - {module.courseName}
                 </option>
               ))}
             </Form.Select>
@@ -353,5 +379,4 @@ const LecturerDashboard = () => {
     </div>
   );
 };
-
 export default LecturerDashboard;
