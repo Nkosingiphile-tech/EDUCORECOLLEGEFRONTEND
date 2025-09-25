@@ -6,6 +6,8 @@ import LoginPage from "./pages/LoginPage.js";
 import AdminDashboard from "./pages/AdminDashboard.js";
 import LecturerDashboard from "./pages/LecturerDashboard.js";
 import StudentDashboard from "./pages/StudentDashboard.js";
+import ForgotPassword from "./pages/ForgotPassword.js";
+import NewPassword from "./pages/NewPassword.js";
 
 // Helper to decode JWT
 const parseJwt = (token) => {
@@ -25,8 +27,8 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (!decoded) return <Navigate to="/" replace />;
 
   const userRoles = decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] 
-                    ? [decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]] 
-                    : [];
+    ? [decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]] 
+    : [];
 
   const isAllowed = allowedRoles.some((role) => userRoles.includes(role));
 
@@ -37,8 +39,12 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public routes */}
         <Route path="/" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<NewPassword />} />
 
+        {/* Protected routes */}
         <Route
           path="/admin"
           element={
@@ -66,7 +72,7 @@ function App() {
           }
         />
 
-        {/* Catch-all route */}
+        {/* Catch-all */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
