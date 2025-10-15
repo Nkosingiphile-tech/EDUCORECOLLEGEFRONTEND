@@ -103,12 +103,14 @@ export const deleteCourse = async (id) => {
   });
 };
 
+// AssignLecturerToCourse
 export const assignLecturerToCourse = async (courseId, lecturerId) => {
   await axios.post(`${API_BASE}/admin/courses/${courseId}/assign-lecturer/${lecturerId}`, {}, {
     headers: getAuthHeader(),
   });
 };
 
+//AssignStudentToCourse
 export const assignStudentToCourse = async (courseId, studentId) => {
   await axios.post(`${API_BASE}/admin/courses/${courseId}/assign-student/${studentId}`, {}, {
     headers: getAuthHeader(),
@@ -131,10 +133,20 @@ export const getCoursesOfStudent = async (studentId) => {
 
 // MODULES
 export const fetchModules = async () => {
-  const res = await axios.get(`${API_BASE}/admin/modules`, {
+  const res = await fetch(`${API_BASE}/admin/modules`, {
     headers: getAuthHeader(),
   });
-  return res.data;
+  if (!res.ok) throw new Error("Failed to fetch modules");
+  const data = await res.json();
+ 
+  return data.map(m => ({
+    id: m.id, 
+    moduleName: m.moduleName,
+    moduleCode: m.moduleCode,
+    description: m.description,
+    courseId: m.courseId,
+    
+  }));
 };
 
 export const addModule = async (module) => {
@@ -171,6 +183,23 @@ export const forgotPassword = async (email) => {
 export const resetPassword = async (email, token, newPassword) => {
   await axios.post(`${API_BASE}/password/reset`, { email, token, newPassword });
 };
+
+export const assignLecturerToModule = async (moduleId, lecturerId) => {
+  const res = await fetch(`${API_BASE}/admin/modules/${moduleId}/assign-lecturer/${lecturerId}`, {
+    method: "POST",
+    headers: getAuthHeader(),
+  });
+  if (!res.ok) throw new Error("Failed to assign lecturer to module");
+};
+
+export const assignStudentToModule = async (moduleId, studentId) => {
+  const res = await fetch(`${API_BASE}/admin/modules/${moduleId}/assign-student/${studentId}`, {
+    method: "POST",
+    headers: getAuthHeader(),
+  });
+  if (!res.ok) throw new Error("Failed to assign student to module");
+};
+
 
 
 

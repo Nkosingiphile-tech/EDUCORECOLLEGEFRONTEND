@@ -4,6 +4,7 @@ import { AdminSidebar } from "../components/AdminSidebar";
 import { AdminOverview } from "../components/AdminOverview";
 import { DataTable, SearchBox, AlertMessage } from "../components/CommonComponents";
 import { AdminModals } from "../components/AdminModals";
+import ConfirmDialog from "../components/ConfirmDialog";
 import {
   fetchLecturers,
   addLecturer,
@@ -22,8 +23,9 @@ import {
   updateModule,
   deleteModule,
   assignLecturerToCourse,
-  assignStudentToCourse
- 
+  assignStudentToCourse,
+  assignLecturerToModule,
+  assignStudentToModule
 } from "../utils/dataUtils";
 import { useNavigate } from "react-router-dom";
 
@@ -39,13 +41,16 @@ const AdminDashboard = () => {
   const [editingItem, setEditingItem] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [alert, setAlert] = useState({ show: false, variant: "", message: "" });
+const [showConfirm, setShowConfirm] = useState(false);
+const [confirmData, setConfirmData] = useState({}); // { type, item }
 
   // Forms
   const [lecturerForm, setLecturerForm] = useState({ firstName: "", lastName: "", email: "", phoneNumber: "" });
   const [studentForm, setStudentForm] = useState({ firstName: "", lastName: "", email: "", gender: "", dateOfBirth: "", homeAddress: "", phoneNumber: "" });
-  const [courseForm, setCourseForm] = useState({ courseName: "", courseCode: "", description: "", lecturerId: "" });
+  const [courseForm, setCourseForm] = useState({ courseName: "", courseCode: "", description: "" });
   const [moduleForm, setModuleForm] = useState({ moduleName: "", moduleCode: "", description: "", courseId: "" });
   const [assignmentForm, setAssignmentForm] = useState({ type: "lecturer", userId: "", courseId: "", moduleId: "" });
+  const [moduleAssignmentForm, setModuleAssignmentForm] = useState({ type: "lecturer", userId: "", courseId: "", moduleIds: [] });
 
   // Fetch data
   useEffect(() => {
@@ -65,144 +70,220 @@ const AdminDashboard = () => {
     setModalType(type);
     setEditingItem(item);
     setShowModal(true);
-    if (item) {
-      switch (type) {
-        case "lecturer":
-          setLecturerForm({ firstName: item.firstName, lastName: item.lastName, email: item.email, phoneNumber: item.phoneNumber || "" });
-          break;
-        case "student":
-          setStudentForm({
-            firstName: item.firstName,
-            lastName: item.lastName,
-            email: item.email,
-            gender: item.gender || "",
-            dateOfBirth: item.dateOfBirth || "",
-            homeAddress: item.homeAddress || "",
-            phoneNumber: item.phoneNumber || ""
-          });
-          break;
-        case "course":
-          setCourseForm(item);
-          break;
-        case "module":
-          setModuleForm(item);
-          break;
-        default:
-          break;
-      }
-    } else {
-      setLecturerForm({ firstName: "", lastName: "", email: "", phoneNumber: "" });
-      setStudentForm({ firstName: "", lastName: "", email: "", gender: "", dateOfBirth: "", homeAddress: "", phoneNumber: "" });
-      setCourseForm({ courseName: "", courseCode: "", description: "", lecturerId: "" });
-      setModuleForm({ moduleName: "", moduleCode: "", description: "", courseId: "" });
+
+    switch (type) {
+      case "lecturer":
+        setLecturerForm(item ? { firstName: item.firstName, lastName: item.lastName, email: item.email, phoneNumber: item.phoneNumber || "" } : { firstName: "", lastName: "", email: "", phoneNumber: "" });
+        break;
+      case "student":
+        setStudentForm(item ? {
+          firstName: item.firstName,
+          lastName: item.lastName,
+          email: item.email,
+          gender: item.gender || "",
+          dateOfBirth: item.dateOfBirth || "",
+          homeAddress: item.homeAddress || "",
+          phoneNumber: item.phoneNumber || ""
+        } : { firstName: "", lastName: "", email: "", gender: "", dateOfBirth: "", homeAddress: "", phoneNumber: "" });
+        break;
+      case "course":
+        setCourseForm(item || { courseName: "", courseCode: "", description: "" });
+        break;
+      case "module":
+        setModuleForm(item || { moduleName: "", moduleCode: "", description: "", courseId: "" });
+        break;
+      case "assignment":
+        setAssignmentForm({ type: "lecturer", userId: "", courseId: "", moduleId: "" });
+        break;
+      case "moduleAssignment":
+        setModuleAssignmentForm({ type: "lecturer", userId: "", courseId: "", moduleIds: [] });
+        break;
+      default:
+        break;
     }
   };
 
   // Submit handler
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      switch (modalType) {
-        case "lecturer":
-          if (editingItem) {
-            await updateLecturer(editingItem.id, lecturerForm);
-            showAlert("success", "Lecturer updated!");
-          } else {
-            await addLecturer(lecturerForm);
-            showAlert("success", "Lecturer added!");
+  e.preventDefault();
+  try {
+    switch (modalType) {
+      case "lecturer":
+        if (editingItem) {
+          await updateLecturer(editingItem.id, lecturerForm);
+          showAlert("success", "Lecturer updated!");
+        } else {
+          await addLecturer(lecturerForm);
+          showAlert("success", "Lecturer added!");
+        }
+        fetchLecturers().then(setLecturers);
+        break;
+
+      case "student":
+        if (editingItem) {
+          await updateStudent(editingItem.id, studentForm);
+          showAlert("success", "Student updated!");
+        } else {
+          await addStudent(studentForm);
+          showAlert("success", "Student added!");
+        }
+        fetchStudents().then(setStudents);
+        break;
+
+      case "course":
+        if (editingItem) {
+          await updateCourse(editingItem.id, courseForm);
+          showAlert("success", "Course updated!");
+        } else {
+          await addCourse(courseForm);
+          showAlert("success", "Course added!");
+        }
+        fetchCourses().then(setCourses);
+        break;
+
+      case "module":
+        if (editingItem) {
+          await updateModule(editingItem.id, moduleForm);
+          showAlert("success", "Module updated!");
+        } else {
+          await addModule(moduleForm);
+          showAlert("success", "Module added!");
+        }
+        fetchModules().then(setModules);
+        break;
+
+      case "assignment":
+        if (!assignmentForm.userId || !assignmentForm.courseId) {
+          showAlert("danger", "Please select a user and a course.");
+          return;
+        }
+
+        if (assignmentForm.type === "lecturer") {
+          await assignLecturerToCourse(assignmentForm.courseId, assignmentForm.userId);
+          showAlert("success", "Lecturer assigned to course!");
+        } else if (assignmentForm.type === "student") {
+          await assignStudentToCourse(assignmentForm.courseId, assignmentForm.userId);
+          showAlert("success", "Student assigned to course!");
+        }
+        break;
+
+      case "moduleAssignment":
+        if (!moduleAssignmentForm.userId || !moduleAssignmentForm.courseId || !moduleAssignmentForm.moduleIds?.length) {
+          showAlert("danger", "Please select a user, course, and at least one module.");
+          return;
+        }
+
+        for (const moduleId of moduleAssignmentForm.moduleIds) {
+          if (moduleAssignmentForm.type === "lecturer") {
+            await assignLecturerToModule(moduleId, moduleAssignmentForm.userId);
+          } else if (moduleAssignmentForm.type === "student") {
+            await assignStudentToModule(moduleId, moduleAssignmentForm.userId);
           }
-          fetchLecturers().then(setLecturers);
-          break;
-        case "student":
-          if (editingItem) {
-            await updateStudent(editingItem.id, studentForm);
-            showAlert("success", "Student updated!");
-          } else {
-            await addStudent(studentForm);
-            showAlert("success", "Student added!");
-          }
-          fetchStudents().then(setStudents);
-          break;
-        case "course":
-          if (editingItem) {
-            await updateCourse(editingItem.id, courseForm);
-            showAlert("success", "Course updated!");
-          } else {
-            await addCourse(courseForm);
-            showAlert("success", "Course added!");
-          }
-          fetchCourses().then(setCourses);
-          break;
-        case "module":
-          if (editingItem) {
-            await updateModule(editingItem.id, moduleForm);
-            showAlert("success", "Module updated!");
-          } else {
-            await addModule(moduleForm);
-            showAlert("success", "Module added!");
-          }
-          fetchModules().then(setModules);
-          break;
-     
-        default:
-          break;
-      }
-    } catch (err) {
-      console.error(err);
-      showAlert("danger", "Operation failed! Check console for details.");
+        }
+
+        showAlert("success", `${moduleAssignmentForm.type === "lecturer" ? "Lecturer" : "Student"} modules assigned successfully!`);
+        break;
+
+      default:
+        break;
     }
-    setShowModal(false);
-  };
+  } catch (err) {
+    console.error(err);
+    showAlert("danger", "Operation failed! Check console for details.");
+  }
+
+  setShowModal(false);
+};
+
 
   // Delete handlers
-  const handleLecturerDelete = async (lecturer) => {
-    if (window.confirm(`Delete ${lecturer.firstName} ${lecturer.lastName}?`)) {
-      await deleteLecturer(lecturer.id);
-      fetchLecturers().then(setLecturers);
-      showAlert("success", "Lecturer deleted!");
-    }
-  };
+  
+
+
+const handleLecturerDelete = async(lecturer) => {
+  setConfirmData({
+    type: "lecturer",
+    item: lecturer,
+    message: `Delete ${lecturer.firstName} ${lecturer.firstName}?`
+  });
+  setShowConfirm(true);
+};
+
   const handleStudentDelete = async (student) => {
-    if (window.confirm(`Delete ${student.firstName} ${student.lastName}?`)) {
-      await deleteStudent(student.id);
+   setConfirmData({
+    type: "student",
+    item: student,
+    message: `Delete ${student.firstName} ${student.lastName}?`
+  });
+  setShowConfirm(true);
+  };
+  const handleCourseDelete = (course) => {
+  setConfirmData({
+    type: "course",
+    item: course,
+    message: `Delete course "${course.courseName}"?`
+  });
+  setShowConfirm(true);
+};
+
+  const handleModuleDelete = (module) => {
+  setConfirmData({
+    type: "module",
+    item: module,
+    message: `Delete module "${module.moduleName}"?`
+  });
+  setShowConfirm(true);
+};
+
+
+  const handleConfirmDelete = async () => {
+  const { type, item } = confirmData;
+  try {
+    if (type === "student") {
+      await deleteStudent(item.id);
       fetchStudents().then(setStudents);
       showAlert("success", "Student deleted!");
-    }
-  };
-  const handleCourseDelete = async (course) => {
-    if (window.confirm(`Delete ${course.courseName}?`)) {
-      await deleteCourse(course.id);
+    } else if (type === "lecturer") {
+      await deleteLecturer(item.id);
+      fetchLecturers().then(setLecturers);
+      showAlert("success", "Lecturer deleted!");
+    } else if (type === "course") {
+      await deleteCourse(item.id);
       fetchCourses().then(setCourses);
       showAlert("success", "Course deleted!");
-    }
-  };
-  const handleModuleDelete = async (module) => {
-    if (window.confirm(`Delete ${module.moduleName}?`)) {
-      await deleteModule(module.id);
+    } else if (type === "module") {
+      await deleteModule(item.id);
       fetchModules().then(setModules);
       showAlert("success", "Module deleted!");
     }
-  };
+  } catch (err) {
+    console.error(err);
+    showAlert("danger", "Failed to delete!");
+  }
+  setShowConfirm(false);
+};
 
   // Search helpers
   const getFilteredLecturers = () => {
-    if (!searchTerm) return lecturers;
-    return lecturers.filter(
-      (l) =>
-        l.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        l.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        l.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  };
-  const getFilteredStudents = () => {
-    if (!searchTerm) return students;
-    return students.filter(
-      (s) =>
-        s.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  };
+  if (!searchTerm) return lecturers;
+  return lecturers.filter(
+    (l) =>
+      (l.firstName && l.firstName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (l.lastName && l.lastName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (l.lecturerNumber && l.lecturerNumber.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+};
+
+const getFilteredStudents = () => {
+  if (!searchTerm) return students;
+  return students.filter(
+    (s) =>
+      (s.firstName && s.firstName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (s.lastName && s.lastName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (s.studentNumber && s.studentNumber.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+};
+
 
   // Columns
   const lecturerColumns = [
@@ -281,7 +362,7 @@ const AdminDashboard = () => {
               </Button>
             </Card.Header>
             <Card.Body>
-              <SearchBox placeholder="Search lecturers by name or email." value={searchTerm} onChange={setSearchTerm} />
+              <SearchBox placeholder="Search lecturers by name or lecturer Number." value={searchTerm} onChange={setSearchTerm} />
               <DataTable
                 columns={lecturerColumns}
                 data={getFilteredLecturers()}
@@ -302,7 +383,7 @@ const AdminDashboard = () => {
               </Button>
             </Card.Header>
             <Card.Body>
-              <SearchBox placeholder="Search students by name or email." value={searchTerm} onChange={setSearchTerm} />
+              <SearchBox placeholder="Search students by name or Student Number." value={searchTerm} onChange={setSearchTerm} />
               <DataTable
                 columns={studentColumns}
                 data={getFilteredStudents()}
@@ -357,13 +438,21 @@ const AdminDashboard = () => {
         {activeTab === "assign" && (
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <h4 className="mb-0">Assign users to Courses</h4>
-              <Button variant="primary" onClick={() => handleShowModal("assignment")}>
-                Make Assignment
-              </Button>
+              <h4 className="mb-0">Assign users</h4>
+              <div>
+                <Button variant="primary" className="me-2" onClick={() => handleShowModal("assignment")}>
+                  Assign Course
+                </Button>
+                <Button variant="secondary" onClick={() => handleShowModal("moduleAssignment")}>
+                  Assign Modules
+                </Button>
+              </div>
             </Card.Header>
             <Card.Body>
-              <p>Use the "Make Assignment" button to assign users to courses.</p>
+              <p>
+                Use "Assign Course" to assign a user to a course.<br />
+                Use "Assign Modules" to assign a user to one or more modules of a course.
+              </p>
             </Card.Body>
           </Card>
         )}
@@ -396,12 +485,13 @@ const AdminDashboard = () => {
     );
   };
 
-  return (
-    <Row>
-      <Col md={2}>
-        <AdminSidebar activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} />
-      </Col>
-      <Col md={10}>{renderContent()}</Col>
+return (
+  <Row className="g-0" style={{ height: "100vh" }}>
+    <Col md={2} className="bg-light border-end " style={{ top: 0, height: "100vh" }}>
+      <AdminSidebar activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} />
+    </Col>
+    <Col md={10} className="p-4">
+      {renderContent()}
       <AdminModals
         showModal={showModal}
         modalType={modalType}
@@ -418,12 +508,26 @@ const AdminDashboard = () => {
         setModuleForm={setModuleForm}
         assignmentForm={assignmentForm}
         setAssignmentForm={setAssignmentForm}
+        moduleAssignmentForm={moduleAssignmentForm}
+        setModuleAssignmentForm={setModuleAssignmentForm}
         courses={courses}
         lecturers={lecturers}
         students={students}
+        modules={modules}
       />
-    </Row>
-  );
+      <ConfirmDialog
+        show={showConfirm}
+        title="Confirm Deletion"
+        message={confirmData.message}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setShowConfirm(false)}
+      />
+    </Col>
+    
+
+  </Row>
+);
+
 };
 
 export default AdminDashboard;

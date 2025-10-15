@@ -2,12 +2,13 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 
-import LoginPage from "./pages/LoginPage.js";
-import AdminDashboard from "./pages/AdminDashboard.js";
-import LecturerDashboard from "./pages/LecturerDashboard.js";
-import StudentDashboard from "./pages/StudentDashboard.js";
-import ForgotPassword from "./pages/ForgotPassword.js";
-import NewPassword from "./pages/NewPassword.js";
+import LoginPage from "./pages/LoginPage.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
+import LecturerDashboard from "./pages/LecturerDashboard.jsx";
+import StudentDashboard from "./pages/StudentDashboard.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import NewPassword from "./pages/NewPassword.jsx";
+
 
 // Helper to decode JWT
 const parseJwt = (token) => {
@@ -42,7 +43,7 @@ function App() {
         {/* Public routes */}
         <Route path="/" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password/:token" element={<NewPassword />} />
+        <Route path="/new-password/:token" element={<NewPassword />} />
 
         {/* Protected routes */}
         <Route

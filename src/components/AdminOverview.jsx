@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Row, Col, Badge, Button } from 'react-bootstrap';
+import { Card, Row, Col, Button } from 'react-bootstrap';
 
 export const AdminOverview = ({ lecturers, students, courses, modules, onAssignUsers, onListUsers }) => {
   const stats = [

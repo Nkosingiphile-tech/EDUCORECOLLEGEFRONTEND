@@ -1,0 +1,32 @@
+/* Sidebar hover effect */
+.sidebar div:hover {
+  background-color: rgba(0, 123, 255, 0.05);
+  transition: background-color 0.3s ease;
+}
+
+/* Card hover effect */
+.card-hover:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  transition: all 0.3s ease;
+}
+
+/* Badge pop animation */
+.status-badge {
+  transition: all 0.3s ease;
+}
+.status-badge.bg-success {
+  animation: pop 0.3s;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.8); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+/* Table row hover */
+.data-table tbody tr:hover {
+  background-color: rgba(0, 123, 255, 0.1);
+  transition: background-color 0.3s ease;
+}
