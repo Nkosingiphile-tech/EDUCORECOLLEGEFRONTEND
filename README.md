@@ -79,3 +79,74 @@ Secure user login
 Role-based access control
 
 Protecting sensitive routes
+
+
+🚀 How to Run the Frontend
+
+Follow the steps below to set up and run the EduCore Frontend on your local machine.
+
+1. Clone the Repository
+
+Begin by cloning the project and navigating into the folder:
+
+git clone https://github.com/your-username/your-frontend-repo.git
+cd your-frontend-repo
+
+2. Install Project Dependencies
+
+Ensure you have Node.js and npm (or Yarn) installed.
+
+Install dependencies with:
+
+npm install
+
+
+or
+
+yarn install
+
+3. Configure Environment Variables
+
+Create a .env file in the project root.
+
+Example:
+
+VITE_API_BASE_URL=http://localhost:5000/api
+
+
+Make sure the URL points to your running backend API.
+
+4. Start the Development Server
+
+Run the application in development mode:
+
+npm run dev
+
+
+or
+
+yarn dev
+
+
+This will start the frontend locally.
+
+5. Access the Application
+
+Once the server is running, open your browser and visit:
+
+http://localhost:5173
+
+
+(or whatever port is shown in your terminal)
+
+6. Build for Production (Optional)
+
+To create an optimized production build:
+
+npm run build
+
+7. Preview Production Build (Optional)
+
+To preview the final build locally:
+
+npm run preview
