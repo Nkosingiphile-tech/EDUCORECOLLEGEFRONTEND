@@ -8,7 +8,38 @@ const getAuthHeader = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+// ==========================================
+// DEPARTMENTS (NEW)
+// ==========================================
+export const fetchDepartments = async () => {
+  const res = await axios.get(`${API_BASE}/admin/departments`, {
+    headers: getAuthHeader(),
+  });
+  return res.data;
+};
+
+export const addDepartment = async (department) => {
+  const res = await axios.post(`${API_BASE}/admin/departments`, department, {
+    headers: getAuthHeader(),
+  });
+  return res.data;
+};
+
+export const updateDepartment = async (id, department) => {
+  await axios.put(`${API_BASE}/admin/departments/${id}`, department, {
+    headers: getAuthHeader(),
+  });
+};
+
+export const deleteDepartment = async (id) => {
+  await axios.delete(`${API_BASE}/admin/departments/${id}`, {
+    headers: getAuthHeader(),
+  });
+};
+
+// ==========================================
 // STUDENTS
+// ==========================================
 export const fetchStudents = async () => {
   const res = await axios.get(`${API_BASE}/admin/students`, {
     headers: getAuthHeader(),
@@ -42,7 +73,9 @@ export const searchStudents = async (query) => {
   return res.data;
 };
 
+// ==========================================
 // LECTURERS
+// ==========================================
 export const fetchLecturers = async () => {
   const res = await axios.get(`${API_BASE}/admin/lecturers`, {
     headers: getAuthHeader(),
@@ -76,7 +109,9 @@ export const searchLecturers = async (query) => {
   return res.data;
 };
 
+// ==========================================
 // COURSES
+// ==========================================
 export const fetchCourses = async () => {
   const res = await axios.get(`${API_BASE}/admin/courses`, {
     headers: getAuthHeader(),
@@ -103,14 +138,12 @@ export const deleteCourse = async (id) => {
   });
 };
 
-// AssignLecturerToCourse
 export const assignLecturerToCourse = async (courseId, lecturerId) => {
   await axios.post(`${API_BASE}/admin/courses/${courseId}/assign-lecturer/${lecturerId}`, {}, {
     headers: getAuthHeader(),
   });
 };
 
-//AssignStudentToCourse
 export const assignStudentToCourse = async (courseId, studentId) => {
   await axios.post(`${API_BASE}/admin/courses/${courseId}/assign-student/${studentId}`, {}, {
     headers: getAuthHeader(),
@@ -131,7 +164,9 @@ export const getCoursesOfStudent = async (studentId) => {
   return res.data;
 };
 
+// ==========================================
 // MODULES
+// ==========================================
 export const fetchModules = async () => {
   const res = await fetch(`${API_BASE}/admin/modules`, {
     headers: getAuthHeader(),
@@ -145,7 +180,6 @@ export const fetchModules = async () => {
     moduleCode: m.moduleCode,
     description: m.description,
     courseId: m.courseId,
-    
   }));
 };
 
@@ -168,22 +202,6 @@ export const deleteModule = async (id) => {
   });
 };
 
-// AUTH
-export const login = async (email, password) => {
-  const res = await axios.post(`${API_BASE}/auth/login`, { email, password });
-  localStorage.setItem("token", res.data.token);
-  return res.data;
-};
-
-// PASSWORD RESET
-export const forgotPassword = async (email) => {
-  await axios.post(`${API_BASE}/password/forgot`, { email });
-};
-
-export const resetPassword = async (email, token, newPassword) => {
-  await axios.post(`${API_BASE}/password/reset`, { email, token, newPassword });
-};
-
 export const assignLecturerToModule = async (moduleId, lecturerId) => {
   const res = await fetch(`${API_BASE}/admin/modules/${moduleId}/assign-lecturer/${lecturerId}`, {
     method: "POST",
@@ -200,6 +218,19 @@ export const assignStudentToModule = async (moduleId, studentId) => {
   if (!res.ok) throw new Error("Failed to assign student to module");
 };
 
+// ==========================================
+// AUTH & PASSWORD
+// ==========================================
+export const login = async (email, password) => {
+  const res = await axios.post(`${API_BASE}/auth/login`, { email, password });
+  localStorage.setItem("token", res.data.token);
+  return res.data;
+};
 
+export const forgotPassword = async (email) => {
+  await axios.post(`${API_BASE}/password/forgot`, { email });
+};
 
-
+export const resetPassword = async (email, token, newPassword) => {
+  await axios.post(`${API_BASE}/password/reset`, { email, token, newPassword });
+};

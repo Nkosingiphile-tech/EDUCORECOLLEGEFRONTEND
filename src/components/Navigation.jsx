@@ -1,138 +1,162 @@
 import React from 'react';
-import { Navbar, Nav, NavDropdown, Container } from 'react-bootstrap';
+import { Group, Text, Menu, Button, Box } from '@mantine/core';
 import { useNavigate } from 'react-router-dom';
+import { IconChevronDown, IconLayoutDashboard, IconLogout, IconUser } from '@tabler/icons-react';
 
-// ddmin nvbar
+// Common header styles to keep things DRY
+const headerStyle = {
+  height: '60px',
+  borderBottom: '1px solid var(--mantine-color-gray-3)',
+  backgroundColor: 'var(--mantine-color-gray-0)',
+  padding: '0 16px',
+};
+
+// Admin Navbar
 export const AdminNavbar = ({ user, onLogout }) => {
   const navigate = useNavigate();
 
   return (
-    <Navbar expand="lg" bg="light" className="shadow-sm px-3">
-      <Container fluid>
-        <Navbar.Brand 
-          href="#home" 
-          className="d-flex align-items-center"
+    <Box style={headerStyle}>
+      <Group justify="space-between" h="100%">
+        <Text 
+          fw={700} 
+          c="blue" 
           onClick={() => navigate('/admin')}
-          style={{ cursor: 'pointer' }}
+          style={{ cursor: 'pointer', fontSize: '1.2rem' }}
         >
-          <span className="fw-bold text-primary">
-            Educore College - Admin Portal
-          </span>
-        </Navbar.Brand>
+          Educore College - Admin Portal
+        </Text>
 
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
-        <Navbar.Collapse id="basic-navbar-nav" className="justify-content-end">
-          <Nav>
-            <NavDropdown
-              title={
-                <span className="d-flex align-items-center">
-                  <span className="fw-semibold">Admin</span>
-                </span>
-              }
-              id="profile-dropdown"
-              align="end"
+        <Menu shadow="md" width={200} position="bottom-end" radius="md">
+          <Menu.Target>
+            <Button 
+              variant="subtle" 
+              color="gray"
+              leftSection={<IconUser size={18} />}
+              rightSection={<IconChevronDown size={14} />}
             >
-              <NavDropdown.Item onClick={() => navigate('/admin')}>
-                Dashboard
-              </NavDropdown.Item>
-              <NavDropdown.Divider />
-              <NavDropdown.Item onClick={onLogout} className="text-danger">
-                Logout
-              </NavDropdown.Item>
-            </NavDropdown>
-          </Nav>
-        </Navbar.Collapse>
-      </Container>
-    </Navbar>
+              Admin
+            </Button>
+          </Menu.Target>
+
+          <Menu.Dropdown>
+            <Menu.Item 
+              leftSection={<IconLayoutDashboard size={14} />} 
+              onClick={() => navigate('/admin')}
+            >
+              Dashboard
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item 
+              color="red" 
+              leftSection={<IconLogout size={14} />} 
+              onClick={onLogout}
+            >
+              Logout
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Group>
+    </Box>
   );
 };
 
-// lecturer nav
+// Lecturer Navbar
 export const LecturerNavbar = ({ user, onLogout }) => {
   const navigate = useNavigate();
 
   return (
-    <Navbar expand="lg" bg="light" className="shadow-sm px-3">
-      <Container fluid>
-        <Navbar.Brand 
-          href="#home" 
-          className="d-flex align-items-center"
+    <Box style={headerStyle}>
+      <Group justify="space-between" h="100%">
+        <Text 
+          fw={700} 
+          c="blue" 
           onClick={() => navigate('/lecturer')}
-          style={{ cursor: 'pointer' }}
+          style={{ cursor: 'pointer', fontSize: '1.2rem' }}
         >
-          <span className="fw-bold text-primary">
-            Educore College - Lecturer Portal
-          </span>
-        </Navbar.Brand>
+          Educore College - Lecturer Portal
+        </Text>
 
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
-        <Navbar.Collapse id="basic-navbar-nav" className="justify-content-end">
-          <Nav>
-            <NavDropdown
-              title={
-                <span className="d-flex align-items-center">
-                  <span className="fw-semibold">Lecturer</span>
-                </span>
-              }
-              id="profile-dropdown"
-              align="end"
+        <Menu shadow="md" width={200} position="bottom-end" radius="md">
+          <Menu.Target>
+            <Button 
+              variant="subtle" 
+              color="gray"
+              leftSection={<IconUser size={18} />}
+              rightSection={<IconChevronDown size={14} />}
             >
-              <NavDropdown.Item onClick={() => navigate('/lecturer')}>
-                Dashboard
-              </NavDropdown.Item>
-              <NavDropdown.Divider />
-              <NavDropdown.Item onClick={onLogout} className="text-danger">
-                Logout
-              </NavDropdown.Item>
-            </NavDropdown>
-          </Nav>
-        </Navbar.Collapse>
-      </Container>
-    </Navbar>
+              Lecturer
+            </Button>
+          </Menu.Target>
+
+          <Menu.Dropdown>
+            <Menu.Item 
+              leftSection={<IconLayoutDashboard size={14} />} 
+              onClick={() => navigate('/lecturer')}
+            >
+              Dashboard
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item 
+              color="red" 
+              leftSection={<IconLogout size={14} />} 
+              onClick={onLogout}
+            >
+              Logout
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Group>
+    </Box>
   );
 };
 
-// student nav
+// Student Navbar
 export const StudentNavbar = ({ user, onLogout }) => {
   const navigate = useNavigate();
 
   return (
-    <Navbar expand="lg" bg="light" className="shadow-sm px-3">
-      <Container fluid>
-        <Navbar.Brand 
-          href="#home" 
-          className="d-flex align-items-center"
+    <Box style={headerStyle}>
+      <Group justify="space-between" h="100%">
+        <Text 
+          fw={700} 
+          c="blue" 
           onClick={() => navigate('/student')}
-          style={{ cursor: 'pointer' }}
+          style={{ cursor: 'pointer', fontSize: '1.2rem' }}
         >
-          <span className="fw-bold text-primary">
-            Educore College - Student Portal
-          </span>
-        </Navbar.Brand>
+          Educore College - Student Portal
+        </Text>
 
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
-        <Navbar.Collapse id="basic-navbar-nav" className="justify-content-end">
-          <Nav>
-            <NavDropdown
-              title={
-                <span className="d-flex align-items-center">
-                  <span className="fw-semibold">Student</span>
-                </span>
-              }
-              id="profile-dropdown"
-              align="end"
+        <Menu shadow="md" width={200} position="bottom-end" radius="md">
+          <Menu.Target>
+            <Button 
+              variant="subtle" 
+              color="gray"
+              leftSection={<IconUser size={18} />}
+              rightSection={<IconChevronDown size={14} />}
             >
-              <NavDropdown.Item onClick={() => navigate('/student')}>
-                Dashboard
-              </NavDropdown.Item>
-              <NavDropdown.Divider />
-              <NavDropdown.Item onClick={onLogout} className="text-danger">
-                Logout
-              </NavDropdown.Item>
-            </NavDropdown>
-          </Nav>
-        </Navbar.Collapse>
-      </Container>
-    </Navbar>
+              Student
+            </Button>
+          </Menu.Target>
+
+          <Menu.Dropdown>
+            <Menu.Item 
+              leftSection={<IconLayoutDashboard size={14} />} 
+              onClick={() => navigate('/student')}
+            >
+              Dashboard
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item 
+              color="red" 
+              leftSection={<IconLogout size={14} />} 
+              onClick={onLogout}
+            >
+              Logout
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Group>
+    </Box>
   );
 };

@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");n
   const [loading, setLoading] = useState(false); // 👈 NEW: loading state
   const navigate = useNavigate();
 

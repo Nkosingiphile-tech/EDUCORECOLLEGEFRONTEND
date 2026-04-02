@@ -1,30 +1,29 @@
-// src/components/ConfirmDialog.js
 import React from "react";
-import { Modal, Button } from "react-bootstrap";
+import { Modal, Button, Text, Group } from "@mantine/core";
 
 const ConfirmDialog = ({ show, title, message, onConfirm, onCancel }) => {
   return (
     <Modal
-      show={show}
-      onHide={onCancel}
+      opened={show}
+      onClose={onCancel}
+      title={title || "Confirm Action"}
       centered
-      backdrop="static"
-      keyboard={false}
+      // These replace Bootstrap's backdrop="static" and keyboard={false}
+      closeOnClickOutside={false}
+      closeOnEscape={false}
     >
-      <Modal.Header closeButton>
-        <Modal.Title>{title || "Confirm Action"}</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <p className="mb-0">{message}</p>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button variant="secondary" onClick={onCancel}>
+      <Text size="sm" mb="xl">
+        {message}
+      </Text>
+      
+      <Group justify="flex-end">
+        <Button variant="default" onClick={onCancel}>
           Cancel
         </Button>
-        <Button variant="danger" onClick={onConfirm}>
+        <Button color="red" onClick={onConfirm}>
           Confirm
         </Button>
-      </Modal.Footer>
+      </Group>
     </Modal>
   );
 };
